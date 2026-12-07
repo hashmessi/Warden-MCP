@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { pool } from "../../../lib/store";
 import { getMongoDb } from "../../../lib/mongodb";
+import { authenticateRequest } from "../../../lib/rbac";
 import * as fs from "fs";
 import * as path from "path";
 import { randomUUID } from "crypto";
@@ -34,6 +35,9 @@ async function appendAuditLog(action: string, actor: string, subject: string, de
 
 // --- POST /api/demo/scan ---
 export async function POST(req: Request) {
+  const auth = authenticateRequest(req, "scans:create");
+  if ("error" in auth) return auth.error;
+
   try {
     const body = await req.json();
     const identifier: string = body.identifier;

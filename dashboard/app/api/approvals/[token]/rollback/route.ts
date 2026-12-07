@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAction, updateActionStatus } from "../../../../lib/store";
-import { requireDashboardSecret } from "../../../../lib/auth";
+import { authenticateRequest } from "../../../../lib/rbac";
 import { exec } from "child_process";
 import { promisify } from "util";
 
@@ -10,8 +10,8 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ token: string }> }
 ) {
-  const authError = requireDashboardSecret(req);
-  if (authError) return authError;
+  const auth = authenticateRequest(req, "execution:rollback");
+  if ("error" in auth) return auth.error;
 
   const { token } = await params;
   try {

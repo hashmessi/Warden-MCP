@@ -81,6 +81,14 @@ interface VerifyResponse {
 }
 
 type DemoStep = "idle" | "scanning" | "scan-done" | "approving" | "executing" | "executed" | "rolling-back" | "rolled-back" | "verifying";
+type UserRole = "Viewer" | "Operator" | "Approver" | "Admin";
+
+const ROLE_COLORS: Record<UserRole, string> = {
+  Viewer: "#6E7681",
+  Operator: "#388BFD",
+  Approver: "#A371F7",
+  Admin: "#F0883E",
+};
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -327,6 +335,15 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [execSteps, setExecSteps] = useState<{ label: string; status: "pending" | "active" | "done" }[]>([]);
   const [rollbackSteps, setRollbackSteps] = useState<{ label: string; status: "pending" | "active" | "done" }[]>([]);
+  const [activeRole, setActiveRole] = useState<UserRole>("Admin");
+
+  function authHeaders(): Record<string, string> {
+    return {
+      "Content-Type": "application/json",
+      "X-Warden-Role": activeRole,
+      "X-Warden-User": `console-${activeRole.toLowerCase()}`,
+    };
+  }
 
   const stepRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -378,7 +395,7 @@ export default function DashboardPage() {
     try {
       const res = await fetch("/api/demo/scan", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders(),
         body: JSON.stringify({ identifier: ident }),
       });
       const data = await res.json();
@@ -420,7 +437,7 @@ export default function DashboardPage() {
       await new Promise(r => setTimeout(r, 400));
       const res = await fetch("/api/demo/execute", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders(),
         body: JSON.stringify({
           scanId: scanResult.scanId,
           identifier,
@@ -443,7 +460,7 @@ export default function DashboardPage() {
       await new Promise(r => setTimeout(r, 500));
       const verifRes = await fetch("/api/demo/scan", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders(),
         body: JSON.stringify({ identifier }),
       });
       const verifData = await verifRes.json();
@@ -482,7 +499,7 @@ export default function DashboardPage() {
       await new Promise(r => setTimeout(r, 600));
       const res = await fetch("/api/demo/rollback", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders(),
         body: JSON.stringify({
           executionId: executeResult.executionId,
           identifier,
@@ -503,7 +520,7 @@ export default function DashboardPage() {
       await new Promise(r => setTimeout(r, 500));
       const scanRes = await fetch("/api/demo/scan", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders(),
         body: JSON.stringify({ identifier }),
       });
       const scanData = await scanRes.json();
@@ -553,7 +570,41 @@ export default function DashboardPage() {
               <div className="header-subtitle">Data Rights Ops Console</div>
             </div>
           </div>
-          <div className="header-right">
+          <div className="header-right" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <label
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "4px 10px",
+                borderRadius: 6,
+                border: `1px solid ${ROLE_COLORS[activeRole]}`,
+                background: "rgba(22, 27, 34, 0.9)",
+                fontSize: 12,
+                color: "#F0F6FC",
+              }}
+              title="Active RBAC Persona"
+            >
+              <span style={{ color: ROLE_COLORS[activeRole], fontWeight: 600 }}>● {activeRole}</span>
+              <select
+                aria-label="Select RBAC role"
+                value={activeRole}
+                onChange={(e) => setActiveRole(e.target.value as UserRole)}
+                style={{
+                  background: "transparent",
+                  color: "#F0F6FC",
+                  border: "none",
+                  outline: "none",
+                  fontSize: 12,
+                  cursor: "pointer",
+                }}
+              >
+                <option value="Viewer" style={{ background: "#161B22" }}>Viewer (Read-Only)</option>
+                <option value="Operator" style={{ background: "#161B22" }}>Operator</option>
+                <option value="Approver" style={{ background: "#161B22" }}>Approver</option>
+                <option value="Admin" style={{ background: "#161B22" }}>Admin</option>
+              </select>
+            </label>
             <button className="btn-verify" onClick={() => setShowVerify(true)}>🔐 Verify Integrity</button>
             <div className="status-dot" title="Connected" />
           </div>

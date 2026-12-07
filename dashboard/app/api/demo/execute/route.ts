@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { pool, createAction } from "../../../lib/store";
 import { getMongoDb } from "../../../lib/mongodb";
+import { authenticateRequest } from "../../../lib/rbac";
 import { createHash, randomUUID } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -37,6 +38,9 @@ async function logStep(executionId: string, stepName: string, system: string, st
 }
 
 export async function POST(req: Request) {
+  const auth = authenticateRequest(req, "execution:execute");
+  if ("error" in auth) return auth.error;
+
   try {
     const body = await req.json();
     const { scanId, identifier, actionType } = body;

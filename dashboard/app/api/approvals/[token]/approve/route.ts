@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { resolveAction } from "../../../../lib/store";
-import { requireDashboardSecret } from "../../../../lib/auth";
+import { authenticateRequest } from "../../../../lib/rbac";
 
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ token: string }> }
 ) {
-  const authError = requireDashboardSecret(req);
-  if (authError) return authError;
+  const auth = authenticateRequest(req, "approvals:approve");
+  if ("error" in auth) return auth.error;
 
   const { token } = await params;
   try {

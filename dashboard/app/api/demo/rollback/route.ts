@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { pool } from "../../../lib/store";
 import { getMongoDb } from "../../../lib/mongodb";
+import { authenticateRequest } from "../../../lib/rbac";
 import { createHash } from "crypto";
 import * as fs from "fs";
 import * as path from "path";
@@ -31,6 +32,9 @@ async function appendAuditLog(action: string, actor: string, subject: string, de
 }
 
 export async function POST(req: Request) {
+  const auth = authenticateRequest(req, "execution:rollback");
+  if ("error" in auth) return auth.error;
+
   try {
     const body = await req.json();
     const { executionId, identifier, token } = body;

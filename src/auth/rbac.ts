@@ -73,12 +73,21 @@ export function resolveIdentityFromRequest(
   const rawRole = getHeader(headers, "x-warden-role")?.trim();
   const apiKey = getHeader(headers, "x-warden-api-key")?.trim();
 
-  // Backwards-compatible automation secret grants Admin when DASHBOARD_SECRET is configured and matches
-  if (secret && providedSecret && providedSecret === secret) {
+  // When DASHBOARD_SECRET is configured, require a matching secret before trusting role headers
+  if (secret) {
+    if (providedSecret && providedSecret === secret) {
+      const role: UserRole = isValidRole(rawRole) ? rawRole : "Admin";
+      return {
+        id: rawUser || "dashboard-admin",
+        username: rawUser || "dashboard-admin",
+        role,
+        apiKey,
+      };
+    }
     return {
-      id: rawUser || "dashboard-admin",
-      username: rawUser || "dashboard-admin",
-      role: "Admin",
+      id: rawUser || "anonymous-viewer",
+      username: rawUser || "anonymous-viewer",
+      role: "Viewer",
       apiKey,
     };
   }

@@ -81,20 +81,28 @@ export function authenticateRequest(
 
   let identity: UserIdentity;
 
-  if (providedSecret !== null) {
-    if (!secret || providedSecret !== secret) {
+  if (secret) {
+    if (!providedSecret || providedSecret !== secret) {
       return {
         error: NextResponse.json(
-          { error: "Unauthorized: invalid X-Dashboard-Secret header" },
+          { error: "Unauthorized: missing or invalid X-Dashboard-Secret header" },
           { status: 401 }
         ),
       };
     }
+    const role: UserRole = isValidRole(rawRole) ? rawRole : "Admin";
     identity = {
       id: rawUser || "dashboard-admin",
       username: rawUser || "dashboard-admin",
-      role: "Admin",
+      role,
       apiKey,
+    };
+  } else if (providedSecret !== null) {
+    return {
+      error: NextResponse.json(
+        { error: "Unauthorized: invalid X-Dashboard-Secret header" },
+        { status: 401 }
+      ),
     };
   } else {
     const role: UserRole = isValidRole(rawRole) ? rawRole : "Viewer";

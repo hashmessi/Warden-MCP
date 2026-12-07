@@ -85,5 +85,5 @@
 |---|---|---|
 | EVAL-01..15 | Phase 8 (Week 1) | ✅ Complete |
 | ATTK-01..06 | Phase 9 (Week 2) | ✅ Complete |
-| ARCH-01..07 | Phase 10 (Week 3) | ⏳ Planned |
+| ARCH-01..07 | Phase 10 (Week 3) | 🔄 Implemented (DB E2E pending Docker) |
 | AGNT-01..05 | Phase 11 (Week 4) | ⏳ Planned |

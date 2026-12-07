@@ -7,6 +7,7 @@ import type {
   ApprovalSignature,
 } from "./types.js";
 import { hasPermission, isValidRole } from "../auth/rbac.js";
+import { assertValidTransition } from "./state-machine.js";
 import { AuditLogger } from "../audit/logger.js";
 import { query } from "../db/postgres.js";
 
@@ -254,13 +255,17 @@ export async function denyAction(token: string, actor = "dashboard-user"): Promi
 }
 
 /**
- * Transitions a pending action to "executed" or "rolled_back".
+ * Transitions a pending action to "executed" or "rolled_back", enforcing valid state machine transitions.
  */
 export async function updateActionStatus(
   token: string,
   status: "executed" | "rolled_back",
   executionId?: string
 ): Promise<PendingAction> {
+  const current = await getApprovalByToken(token);
+  if (!current) throw new Error(`Token not found: ${token}`);
+  assertValidTransition(current.status, status);
+
   const params: any[] = [status, token];
   let queryStr = `UPDATE approvals SET status = $1 WHERE token = $2 RETURNING *`;
 

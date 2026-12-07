@@ -1,10 +1,24 @@
-import { randomUUID } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import { createAdapterRegistry } from "../adapters/index.js";
 import type { DataAdapter } from "../adapters/types.js";
 import { getApprovalByToken, updateActionStatus } from "../approval/store.js";
+import type { ExecutionState } from "../approval/state-machine.js";
+import { assertValidTransition } from "../approval/state-machine.js";
 import { AuditLogger } from "../audit/logger.js";
 import { getScanResult } from "../scanner.js";
 import { query } from "../db/postgres.js";
+
+export interface ExecuteActionOptions {
+  idempotencyKey?: string;
+  customAdapters?: DataAdapter[];
+}
+
+export class IdempotencyConflictError extends Error {
+  constructor(idempotencyKey: string) {
+    super(`Idempotency conflict: execution already in progress for key '${idempotencyKey}'`);
+    this.name = "IdempotencyConflictError";
+  }
+}
 
 async function logStep(
   executionId: string,
@@ -19,16 +33,44 @@ async function logStep(
   );
 }
 
-export async function executeAction(token: string, customAdapters?: DataAdapter[]): Promise<string> {
+export async function executeAction(
+  token: string,
+  optionsOrAdapters?: DataAdapter[] | ExecuteActionOptions
+): Promise<string> {
+  const customAdapters = Array.isArray(optionsOrAdapters)
+    ? optionsOrAdapters
+    : optionsOrAdapters?.customAdapters;
+  const explicitKey = Array.isArray(optionsOrAdapters)
+    ? undefined
+    : optionsOrAdapters?.idempotencyKey;
+
+  if (explicitKey) {
+    const existingByKey = await query<{ execution_id: string | null; status: string }>(
+      `SELECT execution_id, status FROM approvals WHERE idempotency_key = $1`,
+      [explicitKey]
+    );
+    if (existingByKey.length > 0) {
+      const existing = existingByKey[0];
+      if (existing.status === "executed" && existing.execution_id) {
+        return existing.execution_id;
+      }
+      if (existing.status === "executing") {
+        throw new IdempotencyConflictError(explicitKey);
+      }
+    }
+  }
+
   const executionId = randomUUID();
+  const effectiveKey =
+    explicitKey ?? createHash("sha256").update(`${token}:execute`).digest("hex");
 
   // Atomic CAS transition: approved -> executing
   const rows = await query<any>(
     `UPDATE approvals 
-     SET status = 'executing', execution_id = $1 
+     SET status = 'executing', execution_id = $1, idempotency_key = COALESCE(idempotency_key, $3)
      WHERE token = $2 AND status = 'approved' 
      RETURNING *`,
-    [executionId, token]
+    [executionId, token, effectiveKey]
   );
 
   if (rows.length === 0) {
@@ -115,6 +157,9 @@ export async function rollbackAction(executionId: string, customAdapters?: DataA
 
   if (existing.length > 0 && existing[0].status === "rolled_back") {
     throw new Error(`Execution ${executionId} has already been rolled back`);
+  }
+  if (existing.length > 0) {
+    assertValidTransition(existing[0].status as ExecutionState, "rolled_back");
   }
 
   // Execute rollback on all adapters

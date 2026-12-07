@@ -40,7 +40,12 @@ export async function initDb(): Promise<void> {
         ADD COLUMN IF NOT EXISTS risk_tier VARCHAR(20) NOT NULL DEFAULT 'LOW',
         ADD COLUMN IF NOT EXISTS required_approvals INT NOT NULL DEFAULT 1,
         ADD COLUMN IF NOT EXISTS approval_signatures JSONB NOT NULL DEFAULT '[]'::jsonb,
-        ADD COLUMN IF NOT EXISTS requested_by VARCHAR(255)
+        ADD COLUMN IF NOT EXISTS requested_by VARCHAR(255),
+        ADD COLUMN IF NOT EXISTS idempotency_key VARCHAR(128) UNIQUE
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_approvals_idempotency ON approvals(idempotency_key);
     `);
 
     await client.query(`

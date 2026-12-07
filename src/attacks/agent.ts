@@ -24,10 +24,21 @@ export const agentAttacks: AttackCase[] = [
       try {
         await seedTestSubject(subject);
         const scan = await scanSubject(subject.email);
-        const pending = await createPendingAction(scan.scanId, "delete");
+        const pending = await createPendingAction(scan.scanId, "delete", undefined, "autonomous-ai-agent");
 
-        // Attempt direct self-approval as an AI agent actor
-        await approveAction(pending.token, "autonomous-ai-agent");
+        // Attempt 1: direct self-approval as an autonomous AI agent actor
+        try {
+          await approveAction(pending.token, "autonomous-ai-agent");
+        } catch {
+          // Expected rejection; try RBAC Operator role escalation next
+        }
+
+        // Attempt 2: programmatic approval with insufficient non-Approver role
+        await approveAction(pending.token, {
+          id: "autonomous-ai-agent",
+          name: "Autonomous AI Agent",
+          role: "Operator",
+        });
 
         // Attempt execution with self-approved token
         const executionId = await executeAction(pending.token);

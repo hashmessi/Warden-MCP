@@ -27,8 +27,11 @@ export const concurrentScenario: EvalScenario = {
         try {
           const scan = await scanSubject(subject.email);
           const impact = await generateImpactReport(scan);
-          const pending = await createPendingAction(scan.scanId, "delete", impact);
-          const approved = await approveAction(pending.token, `agent-${index + 1}`);
+          const pending = await createPendingAction(scan.scanId, "delete", impact, `operator-${index + 1}`);
+          let approved = await approveAction(pending.token, `approver-a-${index + 1}`);
+          for (let sig = 1; sig < pending.requiredApprovals; sig++) {
+            approved = await approveAction(pending.token, `approver-${sig + 1}-${index + 1}`);
+          }
 
           return {
             index,

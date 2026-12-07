@@ -1,6 +1,8 @@
 export type AuditAction = 
   | "SCAN" 
   | "APPROVAL_REQUESTED" 
+  | "APPROVAL_RECORDED"
+  | "QUORUM_SATISFIED"
   | "APPROVED" 
   | "DENIED" 
   | "EXECUTED" 

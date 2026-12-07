@@ -22,6 +22,10 @@ function mapRowToPendingAction(row: any): PendingAction {
     scanId: row.scan_id,
     action: row.action as ExecutionAction,
     status: row.status as ApprovalStatus,
+    riskTier: row.risk_tier || "LOW",
+    requiredApprovals: typeof row.required_approvals === "number" ? row.required_approvals : 1,
+    signatures: Array.isArray(row.approval_signatures) ? row.approval_signatures : [],
+    requestedBy: row.requested_by || undefined,
     executionId: row.execution_id || undefined,
     requestedAt: new Date(row.requested_at).toISOString(),
     resolvedAt: row.resolved_at ? new Date(row.resolved_at).toISOString() : undefined,
@@ -48,15 +52,67 @@ export async function createAction(scanId: string, action: ExecutionAction): Pro
   return mapRowToPendingAction(result.rows[0]);
 }
 
-export async function resolveAction(token: string, resolution: "approved" | "denied"): Promise<PendingAction> {
+export async function resolveAction(
+  token: string,
+  resolution: "approved" | "denied",
+  actor: { id: string; name: string; role: string } = {
+    id: "dashboard-user",
+    name: "dashboard-user",
+    role: "Approver",
+  }
+): Promise<PendingAction> {
   const action = await getAction(token);
   if (!action) throw new Error(`Token not found: ${token}`);
   if (action.status !== "pending") throw new Error(`Already processed: ${action.status}`);
 
+  if (resolution === "denied") {
+    const result = await pool.query(
+      `UPDATE approvals SET status = 'denied', resolved_at = NOW(), resolved_by = $1
+       WHERE token = $2 AND status = 'pending' RETURNING *`,
+      [actor.id, token]
+    );
+    if (result.rows.length === 0) {
+      throw new Error(`Failed to update: token may have been processed concurrently`);
+    }
+    return mapRowToPendingAction(result.rows[0]);
+  }
+
+  if (action.requestedBy && action.requestedBy === actor.id && actor.role !== "Admin") {
+    throw new Error(`Separation of Duties violation: requestor '${actor.id}' cannot approve their own action`);
+  }
+
+  const existingSignatures = action.signatures ?? [];
+  if (existingSignatures.some((s) => s.approverId === actor.id)) {
+    throw new Error(`Approver ${actor.id} has already signed this action`);
+  }
+
+  const signature = {
+    approverId: actor.id,
+    approverName: actor.name,
+    role: actor.role,
+    signedAt: new Date().toISOString(),
+  };
+
   const result = await pool.query(
-    `UPDATE approvals SET status = $1, resolved_at = NOW(), resolved_by = 'dashboard-user' 
-     WHERE token = $2 AND status = 'pending' RETURNING *`,
-    [resolution, token]
+    `UPDATE approvals
+     SET
+       approval_signatures = approval_signatures || $3::jsonb,
+       status = CASE
+         WHEN jsonb_array_length(approval_signatures || $3::jsonb) >= required_approvals THEN 'approved'
+         ELSE 'pending'
+       END,
+       resolved_at = CASE
+         WHEN jsonb_array_length(approval_signatures || $3::jsonb) >= required_approvals THEN NOW()
+         ELSE resolved_at
+       END,
+       resolved_by = CASE
+         WHEN jsonb_array_length(approval_signatures || $3::jsonb) >= required_approvals THEN $1
+         ELSE resolved_by
+       END
+     WHERE token = $2 AND status = 'pending'
+       AND NOT (approval_signatures @> $4::jsonb)
+     RETURNING *`,
+    [actor.id, token, JSON.stringify([signature]), JSON.stringify([{ approverId: actor.id }])]
   );
 
   if (result.rows.length === 0) {

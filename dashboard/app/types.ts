@@ -1,9 +1,16 @@
 // Shared types — mirrors src/approval/types.ts
 // Dashboard cannot import from src/ directly (separate Next.js app)
 
-export type ApprovalStatus = "pending" | "approved" | "denied" | "executed" | "rolled_back";
+export type ApprovalStatus = "pending" | "approved" | "denied" | "executing" | "executed" | "rolled_back";
 export type ExecutionAction = "delete" | "anonymize";
 export type RiskLevel = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+
+export interface ApprovalSignature {
+  approverId: string;
+  approverName: string;
+  role: string;
+  signedAt: string;
+}
 
 export interface PendingAction {
   token: string;
@@ -12,6 +19,10 @@ export interface PendingAction {
   impactReport?: ImpactReportSummary;
   action: ExecutionAction;
   status: ApprovalStatus;
+  riskTier?: RiskLevel;
+  requiredApprovals?: number;
+  signatures?: ApprovalSignature[];
+  requestedBy?: string;
   executionId?: string;
   requestedAt: string;
   resolvedAt?: string;

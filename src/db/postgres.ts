@@ -36,6 +36,14 @@ export async function initDb(): Promise<void> {
     `);
 
     await client.query(`
+      ALTER TABLE approvals
+        ADD COLUMN IF NOT EXISTS risk_tier VARCHAR(20) NOT NULL DEFAULT 'LOW',
+        ADD COLUMN IF NOT EXISTS required_approvals INT NOT NULL DEFAULT 1,
+        ADD COLUMN IF NOT EXISTS approval_signatures JSONB NOT NULL DEFAULT '[]'::jsonb,
+        ADD COLUMN IF NOT EXISTS requested_by VARCHAR(255)
+    `);
+
+    await client.query(`
       CREATE TABLE IF NOT EXISTS snapshots (
         id BIGSERIAL PRIMARY KEY,
         execution_id UUID NOT NULL,

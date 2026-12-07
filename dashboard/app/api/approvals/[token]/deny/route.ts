@@ -11,7 +11,11 @@ export async function POST(
 
   const { token } = await params;
   try {
-    const updated = await resolveAction(token, "denied");
+    const updated = await resolveAction(token, "denied", {
+      id: auth.identity.id,
+      name: auth.identity.username,
+      role: auth.identity.role,
+    });
     return NextResponse.json(updated);
   } catch (err) {
     const message = (err as Error).message;

@@ -60,6 +60,10 @@ Last activity: 2026-12-08 — Executed Plans 10-01 through 10-04 (RBAC, Multi-Ap
 | Phase 9: 27-attack adversarial harness built into `npm run attack` with zero new npm dependencies | Phase 9 | 2026-09-13 |
 | Phase 9: Empirical testing proved 26/27 vectors blocked (100% MCP/Data/Governance); A-01 documented for Phase 10 | Phase 9 | 2026-09-13 |
 | Phase 9: THREAT_MODEL.md upgraded to v2.0.0 with empirical results section and DREAD test mapping | Phase 9 | 2026-09-13 |
+| Phase 10: 4-tier RBAC (`Viewer`/`Operator`/`Approver`/`Admin`) + fail-closed `DASHBOARD_SECRET` guard | Phase 10 | 2026-12-08 |
+| Phase 10: Atomic JSONB quorum signatures preserving `WHERE token = $2 AND status = 'pending'` for `MUT-07` | Phase 10 | 2026-12-08 |
+| Phase 10: Formal monotonic `ExecutionState` machine + `idempotency_key` deduplication (`executeAction`) | Phase 10 | 2026-12-08 |
+| Phase 10: `SagaCoordinator` LIFO compensation for Phase A snapshots & Phase B mutations (`MUT-04` -> `saga.ts`) | Phase 10 | 2026-12-08 |
 
 ## Accumulated Context
 
@@ -67,4 +71,12 @@ Last activity: 2026-12-08 — Executed Plans 10-01 through 10-04 (RBAC, Multi-Ap
 - v1.1 added Postgres persistence for scan results and impact reports, `X-Dashboard-Secret` auth, Dockerfile, Railway/Vercel configuration, and health endpoints.
 - Phase 8 delivered evaluation harness (`npm run eval`, `npm run eval:stress`, `npm run eval:mutation`) with 10 core scenarios.
 - Phase 9 delivered 27-attack adversarial suite across 4 threat classes (`npm run attack`) and upgraded `THREAT_MODEL.md` to v2.0.
-- Docker containers run Postgres 16 on port 5432 and MongoDB 7 on port 27017.
+- Phase 10 implemented 4-tier RBAC, risk-tiered quorum & A-01 remediation, formal state machine & idempotency keys, and `SagaCoordinator` + 10-case failure matrix (`2c35746` on `origin/main`).
+- Docker containers run Postgres 16 on port 5432 and MongoDB 7 on port 27017 (`com.docker.service` was stopped during Phase 10 execution, so live DB suites await Docker startup).
+
+## Next Session Handoff
+
+- **Repo / Branch:** `main` at `2c35746` (synced with `origin/main`, clean working tree)
+- **Step 1 (Verify Phase 10 against live DBs):** Start Docker Desktop (`docker compose up -d postgres mongodb`), then run `npm run eval && npm run attack && npm run test:e2e && npm run eval:mutation`. Expected: 27/27 `BLOCKED` (with `A-01` now `BLOCKED`), 10-case Saga matrix passing, E2E 7/7 passing.
+- **Step 2 (Optional UI polish):** Render multi-approver quorum progress cards & monotonic state badges from `10-UI-SPEC.md` §2B–C on `dashboard/app/page.tsx` if needed.
+- **Step 3 (Next Phase):** Run `/gsd-discuss-phase 11` or `/gsd-plan-phase 11` for Week 4 — AI-Native Control Layer & Governed Autonomy Boundary (`AGNT-01..05`).

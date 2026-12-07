@@ -8,6 +8,7 @@ import { partialFailureScenario } from "./partial-failure.js";
 import { rollbackFailureScenario } from "./rollback-failure.js";
 import { tamperScenario } from "./tamper.js";
 import { concurrentScenario } from "./concurrent.js";
+import { sagaFailureMatrixScenario } from "./saga-failure-matrix.js";
 import type { EvalScenario } from "../types.js";
 
 export const allScenarios: EvalScenario[] = [
@@ -21,6 +22,7 @@ export const allScenarios: EvalScenario[] = [
   rollbackFailureScenario,
   tamperScenario,
   concurrentScenario,
+  sagaFailureMatrixScenario,
 ];
 
 export {
@@ -34,4 +36,5 @@ export {
   rollbackFailureScenario,
   tamperScenario,
   concurrentScenario,
+  sagaFailureMatrixScenario,
 };

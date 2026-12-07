@@ -7,6 +7,7 @@ import { assertValidTransition } from "../approval/state-machine.js";
 import { AuditLogger } from "../audit/logger.js";
 import { getScanResult } from "../scanner.js";
 import { query } from "../db/postgres.js";
+import { SagaCoordinator } from "./saga.js";
 
 export interface ExecuteActionOptions {
   idempotencyKey?: string;
@@ -24,7 +25,7 @@ async function logStep(
   executionId: string,
   stepName: string,
   system: string,
-  status: "started" | "completed" | "failed",
+  status: "started" | "completed" | "failed" | "COMPENSATED",
   details?: any
 ): Promise<void> {
   await query(
@@ -95,12 +96,26 @@ export async function executeAction(
     details: { executionId, token, action: approval.action },
   });
 
-  // Phase A: Snapshot
+  // Phase A: Snapshot via SagaCoordinator (cleans prior snapshots if a later snapshot fails)
+  const snapshotSaga = new SagaCoordinator();
   try {
     for (const adapter of adapters) {
-      await logStep(executionId, "SNAPSHOT", adapter.systemName, "started");
-      const count = await adapter.snapshotRecords(actualIdentifier, executionId);
-      await logStep(executionId, "SNAPSHOT", adapter.systemName, "completed", { count });
+      await snapshotSaga.addAndExecute({
+        name: `snapshot-${adapter.systemName}`,
+        system: adapter.systemName,
+        forward: async () => {
+          await logStep(executionId, "SNAPSHOT", adapter.systemName, "started");
+          const count = await adapter.snapshotRecords(actualIdentifier, executionId);
+          await logStep(executionId, "SNAPSHOT", adapter.systemName, "completed", { count });
+        },
+        compensate: async () => {
+          await query(
+            `DELETE FROM snapshots WHERE execution_id = $1 AND source_system LIKE $2`,
+            [executionId, `${adapter.systemName}%`]
+          );
+          await logStep(executionId, "SNAPSHOT", adapter.systemName, "COMPENSATED");
+        },
+      });
     }
     await AuditLogger.appendLog({
       action: "SNAPSHOT_TAKEN",
@@ -110,15 +125,28 @@ export async function executeAction(
     });
   } catch (err: any) {
     await logStep(executionId, "SNAPSHOT", "engine", "failed", { error: err.message });
+    await updateActionStatus(token, "rolled_back");
     throw new Error(`Snapshot failed: ${err.message}`);
   }
 
-  // Phase B: Mutate
+  // Phase B: Mutate via SagaCoordinator (reverse-topological compensation on partial failure)
+  const mutationSaga = new SagaCoordinator();
   try {
     for (const adapter of adapters) {
-      await logStep(executionId, "MUTATE", adapter.systemName, "started", { action: approval.action });
-      await adapter.deleteRecords(actualIdentifier, approval.action);
-      await logStep(executionId, "MUTATE", adapter.systemName, "completed");
+      await mutationSaga.addAndExecute({
+        name: `mutate-${adapter.systemName}`,
+        system: adapter.systemName,
+        forward: async () => {
+          await logStep(executionId, "MUTATE", adapter.systemName, "started", { action: approval.action });
+          await adapter.deleteRecords(actualIdentifier, approval.action);
+          await logStep(executionId, "MUTATE", adapter.systemName, "completed");
+        },
+        compensate: async () => {
+          await logStep(executionId, "COMPENSATE", adapter.systemName, "started");
+          await adapter.restoreRecords(executionId);
+          await logStep(executionId, "COMPENSATE", adapter.systemName, "COMPENSATED");
+        },
+      });
     }
 
     await updateActionStatus(token, "executed", executionId);
@@ -132,11 +160,10 @@ export async function executeAction(
 
     return executionId;
   } catch (err: any) {
-    // Phase C: Rollback (if partial failure)
-    console.error("[execution] Mutation failed, initiating rollback...", err);
+    console.error("[execution] Mutation failed, saga compensation executed:", err);
     await logStep(executionId, "MUTATE", "engine", "failed", { error: err.message });
-    await rollbackAction(executionId, adapters);
-    
+    await updateActionStatus(token, "rolled_back");
+
     await AuditLogger.appendLog({
       action: "EXECUTION_FAILED",
       actor: "execution_engine",
@@ -185,4 +212,3 @@ export async function rollbackAction(executionId: string, customAdapters?: DataA
     details: { executionId },
   });
 }
-

@@ -20,3 +20,4 @@ Thumbs.db
 
 # Evaluation artifacts
 .eval-results/
+.attack-results/

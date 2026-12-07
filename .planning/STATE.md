@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: "4-Week War Plan: Enterprise Hardening & Adversarial Resilience"
-status: "Phase 8 complete"
-last_updated: "2026-09-13T00:35:00.000Z"
+status: "Phase 10 planned — ready for execution"
+last_updated: "2026-11-12T22:38:00.000Z"
 progress:
   total_phases: 4
-  completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
+  completed_phases: 2
+  total_plans: 10
+  completed_plans: 6
 ---
 
 # Project State: Warden
@@ -18,22 +18,22 @@ progress:
 See: `.planning/PROJECT.md` (updated 2026-09-12)
 
 **Core value:** Every irreversible action requires a human decision, and every action is independently auditable with cryptographic proof.
-**Current focus:** Phase 09 — Break Warden (Adversarial Threat Model & Attack Suite)
+**Current focus:** Phase 10 — Production-Shaped Architecture (RBAC, Quorum, State Machine, Backward Saga Compensation)
 
 ## Current Position
 
-Phase: Phase 08 Complete -> Ready for Phase 09
-Plan: Complete (3/3 plans executed)
-Status: Phase 8 Verified
-Last activity: 2026-09-13 — Phase 8 Evaluation Harness completed with 12/12 cases passing.
+Phase: Phase 10 — Production-Shaped Architecture
+Plan: 10-01, 10-02, 10-03, 10-04 planned (0/4 executed)
+Status: Phase 10 Ready to Execute — 4 plans across 4 waves covering ARCH-01..07 and A-01 remediation
+Last activity: 2026-11-12 — Researched domain patterns, validated UI design contract (10-UI-SPEC.md), created Nyquist validation strategy (10-VALIDATION.md), and authored 4 execution plans (10-01 through 10-04).
 
 ## Milestone v2.0: 4-Week War Plan
 
 | Phase | Week | Name | Status |
 |---|---|---|---|
 | 08 | Week 1 | Turn Warden into a Measurable System (Evaluation Harness) | ✅ Complete |
-| 09 | Week 2 | Break Warden (Adversarial Threat Model & Attack Suite) | ⏳ Not Started |
-| 10 | Week 3 | Production-Shaped Architecture (RBAC, Quorum, State Machine, Compensation) | ⏳ Not Started |
+| 09 | Week 2 | Break Warden (Adversarial Threat Model & Attack Suite) | ✅ Complete |
+| 10 | Week 3 | Production-Shaped Architecture (RBAC, Quorum, State Machine, Compensation) | ⏳ Ready to Execute |
 | 11 | Week 4 | AI-Native Control Layer & Governed Autonomy Boundary | ⏳ Not Started |
 
 ## Decision Log
@@ -57,10 +57,14 @@ Last activity: 2026-09-13 — Phase 8 Evaluation Harness completed with 12/12 ca
 | Phase 8: Atomic SQL CAS row lock on approvals table (approved -> executing) prevents double execution | Phase 8 | 2026-09-13 |
 | Phase 8: Retry backoff with jitter on AuditLogger.appendLog eliminates concurrent conflict dropouts | Phase 8 | 2026-09-13 |
 | Phase 8: Transparent FaultInjectionAdapter proxy wrapper for declarative multi-store failure tests | Phase 8 | 2026-09-13 |
+| Phase 9: 27-attack adversarial harness built into `npm run attack` with zero new npm dependencies | Phase 9 | 2026-09-13 |
+| Phase 9: Empirical testing proved 26/27 vectors blocked (100% MCP/Data/Governance); A-01 documented for Phase 10 | Phase 9 | 2026-09-13 |
+| Phase 9: THREAT_MODEL.md upgraded to v2.0.0 with empirical results section and DREAD test mapping | Phase 9 | 2026-09-13 |
 
 ## Accumulated Context
 
 - Previous Milestone v1.0 successfully delivered 7 phases covering full scan-to-rollback governance flow.
 - v1.1 added Postgres persistence for scan results and impact reports, `X-Dashboard-Secret` auth, Dockerfile, Railway/Vercel configuration, and health endpoints.
-- All 15 documentation sections published in production README.
+- Phase 8 delivered evaluation harness (`npm run eval`, `npm run eval:stress`, `npm run eval:mutation`) with 10 core scenarios.
+- Phase 9 delivered 27-attack adversarial suite across 4 threat classes (`npm run attack`) and upgraded `THREAT_MODEL.md` to v2.0.
 - Docker containers run Postgres 16 on port 5432 and MongoDB 7 on port 27017.

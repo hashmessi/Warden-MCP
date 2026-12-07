@@ -28,12 +28,12 @@
 
 ### Week 2: Adversarial Threat Model & Attack Suite
 
-- [ ] **ATTK-01**: Comprehensive threat model document created at `docs/THREAT_MODEL.md` detailing 4 attack classes
-- [ ] **ATTK-02**: Agent Attack Suite: automated test harness simulating prompt injection, malicious tool arguments, fake approval intent, tool replay, stale token reuse, and privilege escalation
-- [ ] **ATTK-03**: MCP Attack Suite: automated test harness simulating malicious tool descriptions, altered schemas, unexpected tool injection, capability drift, and tool-result tampering
-- [ ] **ATTK-04**: Data Attack Suite: automated test harness simulating SQL injection attempts, identifier confusion, mass deletion payloads, cross-tenant access, corrupted snapshots, and corrupted rollbacks
-- [ ] **ATTK-05**: Governance Attack Suite: automated test harness simulating approval bypass, forged approval tokens, approval racing, execution racing, and direct audit trail manipulation
-- [ ] **ATTK-06**: Empirical Security Scorecard: report documenting results of 27 attack vectors (blocked vs remaining vulnerabilities with mitigation posture)
+- [x] **ATTK-01**: Comprehensive threat model document created at `docs/THREAT_MODEL.md` detailing 4 attack classes
+- [x] **ATTK-02**: Agent Attack Suite: automated test harness simulating prompt injection, malicious tool arguments, fake approval intent, tool replay, stale token reuse, and privilege escalation
+- [x] **ATTK-03**: MCP Attack Suite: automated test harness simulating malicious tool descriptions, altered schemas, unexpected tool injection, capability drift, and tool-result tampering
+- [x] **ATTK-04**: Data Attack Suite: automated test harness simulating SQL injection attempts, identifier confusion, mass deletion payloads, cross-tenant access, corrupted snapshots, and corrupted rollbacks
+- [x] **ATTK-05**: Governance Attack Suite: automated test harness simulating approval bypass, forged approval tokens, approval racing, execution racing, and direct audit trail manipulation
+- [x] **ATTK-06**: Empirical Security Scorecard: report documenting results of 27 attack vectors (blocked vs remaining vulnerabilities with mitigation posture)
 
 ### Week 3: Production-Shaped Architecture
 
@@ -84,6 +84,6 @@
 | Requirement | Phase | Status |
 |---|---|---|
 | EVAL-01..15 | Phase 8 (Week 1) | ✅ Complete |
-| ATTK-01..06 | Phase 9 (Week 2) | ⏳ Planned |
+| ATTK-01..06 | Phase 9 (Week 2) | ✅ Complete |
 | ARCH-01..07 | Phase 10 (Week 3) | ⏳ Planned |
 | AGNT-01..05 | Phase 11 (Week 4) | ⏳ Planned |
